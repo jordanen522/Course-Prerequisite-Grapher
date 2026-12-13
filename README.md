@@ -1,5 +1,7 @@
 # Course Prerequisite Grapher
 
+Built by [Jordan Eng](https://jordaneng.xyz), a Computer Science & Systems student at the University of Washington.
+
 A Java-based utility that parses course data to generate visual Directed Acyclic Graphs (DAGs) using Mermaid.js.
 It dynamically generates visual flowcharts to help students and advisors visualize complex degree paths.
 
