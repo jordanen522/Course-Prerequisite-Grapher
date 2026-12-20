@@ -14,8 +14,7 @@ import java.util.Set;
 
 /**
  * A titled course prerequisite graph. An edge from A to B means A must be finished before B, so B is
- * one of the courses A unlocks. Every CourseGraph is a non-empty directed acyclic graph, because
- * {@link #parse} is the only way to build one and it rejects anything else.
+ * one of the courses A unlocks. Every CourseGraph is a non-empty directed acyclic graph.
  *
  * @author Jordan Eng
  */
@@ -25,9 +24,9 @@ public final class CourseGraph {
      * One entry in a course plan.
      *
      * @param course the course to take.
-     * @param unlocks how many later courses depend on it, directly or indirectly.
+     * @param unlockCount how many later courses depend on it, directly or indirectly.
      */
-    public record Step(String course, int unlocks) {
+    public record Step(String course, int unlockCount) {
     }
 
     /** Thrown when the prerequisites loop back on themselves, so no course order exists. */
@@ -73,8 +72,11 @@ public final class CourseGraph {
 
         for (String line : lines.subList(Math.min(1, lines.size()), lines.size())) {
             String[] columns = line.split(",");
-            String course = columns.length < 2 ? "" : columns[0].strip();
-            String next = columns.length < 2 ? "" : columns[1].strip();
+            if (columns.length < 2) {
+                continue;
+            }
+            String course = columns[0].strip();
+            String next = columns[1].strip();
 
             if (!course.isEmpty() && !next.isEmpty()) {
                 unlocks.computeIfAbsent(course, name -> new LinkedHashSet<>()).add(next);
@@ -94,10 +96,6 @@ public final class CourseGraph {
         return new CourseGraph(lines.get(0).strip(), unlocks);
     }
 
-    /**
-     * Depth-first search for a loop. Each course is explored once and each edge followed once, so the
-     * whole check is linear in the size of the graph.
-     */
     private static void rejectCycles(String course, Map<String, Set<String>> unlocks,
                                      LinkedHashSet<String> path, Set<String> finished) {
         if (path.contains(course)) {
@@ -147,7 +145,7 @@ public final class CourseGraph {
     }
 
     /**
-     * Orders every course after all of its prerequisites with a topological sort (Kahn's algorithm).
+     * Orders every course after all of its prerequisites.
      * Whenever several courses are ready, the one that unlocks the most later courses goes first, and
      * ties keep file order. Courses that unlock nothing therefore come last.
      *
@@ -189,7 +187,6 @@ public final class CourseGraph {
         return List.copyOf(plan);
     }
 
-    /** Collects every course reachable from the given one, caching each answer in {@code memo}. */
     private Set<String> downstreamOf(String course, Map<String, Set<String>> memo) {
         Set<String> known = memo.get(course);
         if (known != null) {

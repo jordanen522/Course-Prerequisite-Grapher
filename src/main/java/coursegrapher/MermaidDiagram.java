@@ -19,7 +19,6 @@ import java.util.regex.Pattern;
  */
 public final class MermaidDiagram {
 
-    /** Fill and border colors from Google's Material Design palette, reused once every one is taken. */
     private static final List<String> SUBJECT_COLORS = List.of(
             "fill:#e1f5fe,stroke:#01579b",
             "fill:#e8f5e9,stroke:#2e7d32",
@@ -31,7 +30,6 @@ public final class MermaidDiagram {
     private static final String REQUIREMENT_CLASS = "requirement";
     private static final String REQUIREMENT_STYLE = "fill:#fff,stroke:#333,stroke-width:2px,stroke-dasharray:5 5";
 
-    /** A course code such as "TCSS 342" or "TMATH 124": a subject in capitals and a three-digit number. */
     private static final Pattern COURSE_CODE = Pattern.compile("([A-Z][A-Z& ]*?) \\d{3}[A-Z]?");
 
     private MermaidDiagram() {
@@ -84,17 +82,13 @@ public final class MermaidDiagram {
         return code.matches() ? "subject_" + sanitize(code.group(1)) : REQUIREMENT_CLASS;
     }
 
-    /**
-     * Gives every course a unique Mermaid node ID. IDs allow only letters, digits and underscores, so
-     * names that clean up to the same ID get a numbered suffix, and "end" is renamed because Mermaid
-     * reserves it.
-     */
     private static Map<String, String> nodeIds(Set<String> courses) {
         Map<String, String> ids = new HashMap<>();
         Set<String> taken = new HashSet<>();
 
         for (String course : courses) {
             String base = sanitize(course);
+            // Mermaid reserves lowercase "end", which closes a subgraph.
             if (base.equals("end")) {
                 base = "n_end";
             }

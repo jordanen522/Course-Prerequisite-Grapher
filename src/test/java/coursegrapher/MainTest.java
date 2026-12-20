@@ -32,13 +32,21 @@ class MainTest {
         return Files.writeString(dir.resolve(name), contents);
     }
 
+    private String printed() {
+        return out.toString(StandardCharsets.UTF_8);
+    }
+
+    private String errors() {
+        return err.toString(StandardCharsets.UTF_8);
+    }
+
     @Test
     void printsThePlanAndSavesTheDiagramNextToTheCsv() throws IOException {
         Path csv = csv("math.csv", "Math Chain\nTMATH 124,TMATH 125\nTMATH 125,TMATH 126\n");
 
         assertEquals(0, run("", csv.toString()));
 
-        String printed = out.toString(StandardCharsets.UTF_8);
+        String printed = printed();
         assertTrue(printed.contains("1. TMATH 124  (unlocks 2)"), printed);
         assertTrue(printed.contains("2. TMATH 125  (unlocks 1)"), printed);
         assertTrue(printed.contains("3. TMATH 126"), printed);
@@ -51,7 +59,7 @@ class MainTest {
 
         assertEquals(0, run(dir.resolve("missing.csv") + "\n" + csv + "\n"));
 
-        assertTrue(out.toString(StandardCharsets.UTF_8).contains("No file at"));
+        assertTrue(printed().contains("No file at"));
         assertTrue(Files.exists(dir.resolve("core.mmd")));
     }
 
@@ -61,7 +69,7 @@ class MainTest {
 
         assertEquals(1, run("", csv.toString()));
 
-        assertTrue(err.toString(StandardCharsets.UTF_8).contains("A -> B -> A"));
+        assertTrue(errors().contains("A -> B -> A"));
         assertFalse(Files.exists(dir.resolve("loop.mmd")));
     }
 
@@ -83,14 +91,14 @@ class MainTest {
 
         assertEquals(1, run("", csv.toString()));
 
-        String error = err.toString(StandardCharsets.UTF_8);
+        String error = errors();
         assertTrue(error.contains("cannot access") && error.contains("core.mmd"), error);
     }
 
     @Test
     void failsWhenTheFileGivenAsAnArgumentDoesNotExist() {
         assertEquals(1, run("", dir.resolve("missing.csv").toString()));
-        assertTrue(err.toString(StandardCharsets.UTF_8).contains("No file at"));
+        assertTrue(errors().contains("No file at"));
     }
 
     @Test
@@ -99,6 +107,6 @@ class MainTest {
         Files.write(csv, "Title\nCaf\u00e9 101,TCSS 142\n".getBytes(StandardCharsets.ISO_8859_1));
 
         assertEquals(1, run("", csv.toString()));
-        assertTrue(err.toString(StandardCharsets.UTF_8).contains("UTF-8"));
+        assertTrue(errors().contains("UTF-8"));
     }
 }

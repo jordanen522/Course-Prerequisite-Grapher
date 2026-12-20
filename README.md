@@ -176,7 +176,7 @@ accepts any one of several courses, the data lists one of them.
 
 `mvn test` runs 37 JUnit tests. They cover CSV parsing, loop detection, the plan order, the Mermaid output, and
 the command line. One test plans every file in `data` and checks that each course comes after its prerequisites.
-GitHub Actions runs the tests on Java 17 and Java 25 for every push and pull request, and then runs the program
+GitHub Actions runs the tests on Java 17 and Java 25 for every pull request and every push to `main`. It then runs the program
 on every file in `data`.
 
 ## Project layout

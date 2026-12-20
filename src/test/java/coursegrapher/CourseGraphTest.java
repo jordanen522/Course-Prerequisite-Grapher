@@ -35,8 +35,6 @@ class CourseGraphTest {
         return graph.plan().stream().map(CourseGraph.Step::course).toList();
     }
 
-    /* -------------------- Reading the CSV -------------------- */
-
     @Test
     void firstLineIsTheTitle() {
         assertEquals("Math Chain", parse("Math Chain", "TMATH 124,TMATH 125").title());
@@ -84,8 +82,6 @@ class CourseGraphTest {
         assertThrows(IllegalArgumentException.class, () -> parse("Title", "no commas here"));
     }
 
-    /* -------------------- Cycle detection -------------------- */
-
     static Stream<Arguments> cyclicData() {
         return Stream.of(
                 arguments("a course that requires itself", List.of("A,A"), Set.of("A")),
@@ -124,11 +120,8 @@ class CourseGraphTest {
         assertDoesNotThrow(() -> withRows(rows));
     }
 
-    /* -------------------- Course plan -------------------- */
-
     @Test
     void readyCoursesThatUnlockMoreComeFirstAndTiesKeepFileOrder() {
-        // A unlocks X. B unlocks C, which unlocks D, which unlocks E.
         CourseGraph graph = parse("t", "A,X", "B,C", "C,D", "D,E");
 
         assertEquals(List.of(
@@ -166,9 +159,8 @@ class CourseGraphTest {
                 assertTrue(order.indexOf(course) < order.indexOf(next), course + " should come before " + next);
             }
         }
-        int firstLeaf = order.indexOf(order.stream().filter(c -> graph.unlocks(c).isEmpty()).findFirst().orElseThrow());
-        for (String course : order.subList(firstLeaf, order.size())) {
-            assertTrue(graph.unlocks(course).isEmpty(), "Courses that unlock nothing should come last: " + course);
-        }
+        List<String> leaves = order.stream().filter(course -> graph.unlocks(course).isEmpty()).toList();
+        assertEquals(leaves, order.subList(order.size() - leaves.size(), order.size()),
+                "Courses that unlock nothing should come last.");
     }
 }

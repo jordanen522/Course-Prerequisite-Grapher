@@ -94,8 +94,8 @@ public final class Main {
 
         int number = 1;
         for (CourseGraph.Step step : graph.plan()) {
-            String unlocks = step.unlocks() > 0 ? "  (unlocks " + step.unlocks() + ")" : "";
-            out.printf("%4d. %s%s%n", number++, step.course(), unlocks);
+            String unlocked = step.unlockCount() > 0 ? "  (unlocks " + step.unlockCount() + ")" : "";
+            out.printf("%4d. %s%s%n", number++, step.course(), unlocked);
         }
     }
 }
