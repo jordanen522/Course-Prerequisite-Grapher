@@ -13,8 +13,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 /**
- * Command-line entry point. Reads a prerequisite CSV, prints a suggested course order, and saves a
- * Mermaid diagram next to the CSV, with a {@code .csv} extension replaced by {@code .mmd} and any other
+ * Command-line entry point. Reads a prerequisite CSV, prints an efficient course order, and saves the plan
+ * as a Mermaid diagram next to the CSV, with a {@code .csv} extension replaced by {@code .mmd} and any other
  * name followed by {@code .mmd}, so the diagram never overwrites its input.
  *
  * <p>Usage: {@code java -jar course-grapher.jar data/CoreCoursesBSCSS.csv}. With no argument it asks
@@ -90,7 +90,7 @@ public final class Main {
     private static void printPlan(CourseGraph graph, PrintStream out) {
         out.println(graph.title() + ": " + graph.courses().size() + " courses, no circular prerequisites.");
         out.println();
-        out.println("Suggested order (courses that unlock the most come first):");
+        out.println("Efficient course order (courses that unlock the most come first):");
 
         int number = 1;
         for (CourseGraph.Step step : graph.plan()) {
