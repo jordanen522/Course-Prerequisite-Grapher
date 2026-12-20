@@ -70,6 +70,14 @@ class CourseGraphTest {
     }
 
     @Test
+    void callersCannotChangeTheGraphAfterItIsChecked() {
+        CourseGraph graph = parse("t", "A,B");
+
+        assertThrows(UnsupportedOperationException.class, () -> graph.unlocks("B").add("A"));
+        assertThrows(UnsupportedOperationException.class, () -> graph.courses().remove("A"));
+    }
+
+    @Test
     void rejectsFilesWithNoPrerequisitePairs() {
         assertThrows(IllegalArgumentException.class, () -> parse());
         assertThrows(IllegalArgumentException.class, () -> parse("Only a title"));
@@ -139,8 +147,10 @@ class CourseGraphTest {
         assertEquals(new CourseGraph.Step("A", 3), diamond.plan().get(0));
     }
 
-    static Stream<Path> shippedDatasets() throws IOException {
-        return Files.list(Path.of("data")).filter(file -> file.toString().endsWith(".csv")).sorted();
+    static List<Path> shippedDatasets() throws IOException {
+        try (Stream<Path> files = Files.list(Path.of("data"))) {
+            return files.filter(file -> file.toString().endsWith(".csv")).sorted().toList();
+        }
     }
 
     @ParameterizedTest(name = "{0}")

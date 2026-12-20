@@ -101,8 +101,9 @@ You need Java 17 or newer and Maven. IntelliJ IDEA includes Maven.
 If you leave out the file name, the program asks for one. In IntelliJ IDEA, open the project folder and run
 `coursegrapher.Main`.
 
-The program saves the diagram next to the CSV file, with the same name and a `.mmd` extension, and replaces any
-earlier copy. To see the diagram, paste it into the [Mermaid Live Editor](https://mermaid.live/) or into a
+The program saves the diagram next to the CSV file and replaces any earlier copy. The diagram takes the name of
+the CSV file with `.csv` changed to `.mmd`. A file with any other name gets `.mmd` added, so the diagram never
+overwrites the input. To see the diagram, paste it into the [Mermaid Live Editor](https://mermaid.live/) or into a
 ` ```mermaid ` block in a Markdown file on GitHub. IntelliJ IDEA and VS Code also preview `.mmd` files with a
 Mermaid plugin.
 
@@ -173,7 +174,7 @@ accepts any one of several courses, the data lists one of them.
 
 ## Tests
 
-`mvn test` runs 34 JUnit tests. They cover CSV parsing, loop detection, the plan order, the Mermaid output, and
+`mvn test` runs 37 JUnit tests. They cover CSV parsing, loop detection, the plan order, the Mermaid output, and
 the command line. One test plans every file in `data` and checks that each course comes after its prerequisites.
 GitHub Actions runs the tests on Java 17 and Java 25 for every push and pull request, and then runs the program
 on every file in `data`.

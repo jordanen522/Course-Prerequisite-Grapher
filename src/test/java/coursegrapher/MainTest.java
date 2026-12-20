@@ -66,6 +66,28 @@ class MainTest {
     }
 
     @Test
+    void neverOverwritesTheInputWhenItIsNotNamedCsv() throws IOException {
+        String contents = "Notes\nA,B\n";
+        Path notes = csv("notes.mmd", contents);
+
+        assertEquals(0, run("", notes.toString()));
+
+        assertEquals(contents, Files.readString(notes));
+        assertTrue(Files.readString(dir.resolve("notes.mmd.mmd")).contains("A --> B"));
+    }
+
+    @Test
+    void saysWhichFileItCouldNotWrite() throws IOException {
+        Path csv = csv("core.csv", "Core\nA,B\n");
+        Files.createDirectory(dir.resolve("core.mmd"));
+
+        assertEquals(1, run("", csv.toString()));
+
+        String error = err.toString(StandardCharsets.UTF_8);
+        assertTrue(error.contains("cannot access") && error.contains("core.mmd"), error);
+    }
+
+    @Test
     void failsWhenTheFileGivenAsAnArgumentDoesNotExist() {
         assertEquals(1, run("", dir.resolve("missing.csv").toString()));
         assertTrue(err.toString(StandardCharsets.UTF_8).contains("No file at"));

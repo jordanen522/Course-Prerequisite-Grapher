@@ -8,12 +8,14 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.PrintStream;
 import java.nio.charset.CharacterCodingException;
+import java.nio.file.FileSystemException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
 /**
  * Command-line entry point. Reads a prerequisite CSV, prints a suggested course order, and saves a
- * Mermaid diagram next to the CSV with the same name and a {@code .mmd} extension.
+ * Mermaid diagram next to the CSV, with a {@code .csv} extension replaced by {@code .mmd} and any other
+ * name followed by {@code .mmd}, so the diagram never overwrites its input.
  *
  * <p>Usage: {@code java -jar course-grapher.jar data/CoreCoursesBSCSS.csv}. With no argument it asks
  * for a file name.
@@ -41,7 +43,7 @@ public final class Main {
             CourseGraph graph = CourseGraph.parse(Files.readAllLines(csv));
 
             String name = csv.getFileName().toString();
-            Path diagram = csv.resolveSibling(name.replaceFirst("\\.[^.]*$", "") + ".mmd");
+            Path diagram = csv.resolveSibling(name.replaceFirst("(?i)\\.csv$", "") + ".mmd");
             Files.writeString(diagram, MermaidDiagram.render(graph));
 
             printPlan(graph, out);
@@ -50,6 +52,10 @@ public final class Main {
             return 0;
         } catch (CharacterCodingException e) {
             err.println("Error: the file is not UTF-8 text. In Excel, save it as \"CSV UTF-8\".");
+            return 1;
+        } catch (FileSystemException e) {
+            String reason = e.getReason() != null ? e.getReason() : e.getClass().getSimpleName();
+            err.println("Error: cannot access " + e.getFile() + " (" + reason + ")");
             return 1;
         } catch (IOException | IllegalArgumentException e) {
             err.println("Error: " + e.getMessage());
