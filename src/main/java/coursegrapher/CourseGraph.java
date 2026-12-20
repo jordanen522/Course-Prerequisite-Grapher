@@ -1,10 +1,13 @@
 package coursegrapher;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.BitSet;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.Deque;
 import java.util.HashMap;
-import java.util.HashSet;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -51,10 +54,13 @@ public final class CourseGraph {
 
     private final String title;
     private final Map<String, Set<String>> unlocks;
+    /** Every course, each one after all of the courses it unlocks. */
+    private final List<String> finishOrder;
 
-    private CourseGraph(String title, Map<String, Set<String>> unlocks) {
+    private CourseGraph(String title, Map<String, Set<String>> unlocks, List<String> finishOrder) {
         this.title = title;
         this.unlocks = unlocks;
+        this.finishOrder = finishOrder;
     }
 
     /**
@@ -88,32 +94,50 @@ public final class CourseGraph {
             throw new IllegalArgumentException(
                     "No prerequisite pairs found. Each line after the title should read: prerequisite,course");
         }
-
-        Set<String> finished = new HashSet<>();
-        for (String course : unlocks.keySet()) {
-            rejectCycles(course, unlocks, new LinkedHashSet<>(), finished);
-        }
-        return new CourseGraph(lines.get(0).strip(), unlocks);
+        return new CourseGraph(lines.get(0).strip(), unlocks, finishOrder(unlocks));
     }
 
-    private static void rejectCycles(String course, Map<String, Set<String>> unlocks,
-                                     LinkedHashSet<String> path, Set<String> finished) {
-        if (path.contains(course)) {
-            List<String> branch = new ArrayList<>(path);
-            List<String> cycle = new ArrayList<>(branch.subList(branch.indexOf(course), branch.size()));
-            cycle.add(course);
-            throw new CycleException(cycle);
-        }
-        if (finished.contains(course)) {
-            return;
-        }
+    private record Visit(String course, Iterator<String> next) {
+    }
 
-        path.add(course);
-        for (String next : unlocks.get(course)) {
-            rejectCycles(next, unlocks, path, finished);
+    /**
+     * Depth-first search that rejects any loop. It visits each course and follows each pair once, so it takes
+     * linear time. It keeps its own stack, so a long prerequisite chain cannot overflow the call stack.
+     */
+    private static List<String> finishOrder(Map<String, Set<String>> unlocks) {
+        LinkedHashSet<String> finished = new LinkedHashSet<>();
+        LinkedHashSet<String> branch = new LinkedHashSet<>();
+        Deque<Visit> stack = new ArrayDeque<>();
+
+        for (String start : unlocks.keySet()) {
+            if (finished.contains(start)) {
+                continue;
+            }
+            branch.add(start);
+            stack.push(new Visit(start, unlocks.get(start).iterator()));
+
+            while (!stack.isEmpty()) {
+                Visit visit = stack.peek();
+                if (!visit.next().hasNext()) {
+                    stack.pop();
+                    branch.remove(visit.course());
+                    finished.add(visit.course());
+                    continue;
+                }
+                String next = visit.next().next();
+                if (branch.contains(next)) {
+                    List<String> path = new ArrayList<>(branch);
+                    List<String> cycle = new ArrayList<>(path.subList(path.indexOf(next), path.size()));
+                    cycle.add(next);
+                    throw new CycleException(cycle);
+                }
+                if (!finished.contains(next)) {
+                    branch.add(next);
+                    stack.push(new Visit(next, unlocks.get(next).iterator()));
+                }
+            }
         }
-        path.remove(course);
-        finished.add(course);
+        return List.copyOf(finished);
     }
 
     /**
@@ -145,27 +169,25 @@ public final class CourseGraph {
     }
 
     /**
-     * Orders every course after all of its prerequisites.
-     * Whenever several courses are ready, the one that unlocks the most later courses goes first, and
-     * ties keep file order. Courses that unlock nothing therefore come last.
+     * Plans an efficient course order with a topological sort, so every course comes after all of its
+     * prerequisites. Whenever several courses are ready, the one that unlocks the most later courses goes
+     * first, and ties keep file order. Courses that unlock nothing therefore come last.
      *
      * @return one step per course, in the order to take them.
      */
     public List<Step> plan() {
-        Map<String, Integer> unlockCounts = new HashMap<>();
         Map<String, Integer> fileOrder = new HashMap<>();
-        Map<String, Integer> unfinishedPrerequisites = new HashMap<>();
-        Map<String, Set<String>> downstream = new HashMap<>();
-
+        Map<String, Integer> prerequisiteCounts = new HashMap<>();
         for (String course : unlocks.keySet()) {
-            unlockCounts.put(course, downstreamOf(course, downstream).size());
             fileOrder.put(course, fileOrder.size());
-            unfinishedPrerequisites.putIfAbsent(course, 0);
+            prerequisiteCounts.putIfAbsent(course, 0);
             for (String next : unlocks.get(course)) {
-                unfinishedPrerequisites.merge(next, 1, Integer::sum);
+                prerequisiteCounts.merge(next, 1, Integer::sum);
             }
         }
+        Map<String, Integer> unlockCounts = unlockCounts(fileOrder, prerequisiteCounts);
 
+        Map<String, Integer> unfinishedPrerequisites = new HashMap<>(prerequisiteCounts);
         PriorityQueue<String> ready = new PriorityQueue<>(
                 Comparator.<String>comparingInt(unlockCounts::get).reversed().thenComparingInt(fileOrder::get));
         unfinishedPrerequisites.forEach((course, count) -> {
@@ -187,18 +209,30 @@ public final class CourseGraph {
         return List.copyOf(plan);
     }
 
-    private Set<String> downstreamOf(String course, Map<String, Set<String>> memo) {
-        Set<String> known = memo.get(course);
-        if (known != null) {
-            return known;
-        }
+    /**
+     * Counts the later courses each course unlocks, directly or indirectly. A course's set of later courses
+     * is dropped once every prerequisite of that course has used it, so a long chain needs little memory.
+     */
+    private Map<String, Integer> unlockCounts(Map<String, Integer> fileOrder,
+                                              Map<String, Integer> prerequisiteCounts) {
+        Map<String, Integer> counts = new HashMap<>();
+        Map<String, BitSet> later = new HashMap<>();
+        Map<String, Integer> waitingPrerequisites = new HashMap<>(prerequisiteCounts);
 
-        Set<String> reachable = new HashSet<>();
-        for (String next : unlocks.get(course)) {
-            reachable.add(next);
-            reachable.addAll(downstreamOf(next, memo));
+        for (String course : finishOrder) {
+            BitSet reachable = new BitSet();
+            for (String next : unlocks.get(course)) {
+                reachable.set(fileOrder.get(next));
+                reachable.or(later.get(next));
+                if (waitingPrerequisites.merge(next, -1, Integer::sum) == 0) {
+                    later.remove(next);
+                }
+            }
+            counts.put(course, reachable.cardinality());
+            if (prerequisiteCounts.get(course) > 0) {
+                later.put(course, reachable);
+            }
         }
-        memo.put(course, reachable);
-        return reachable;
+        return counts;
     }
 }

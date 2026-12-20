@@ -13,52 +13,47 @@ class MermaidDiagramTest {
     }
 
     @Test
-    void rendersTitleNodesEdgesAndSubjectColors() {
-        String diagram = render("Core: \"BSCSS\"", "CSS Major,TCSS 305", "TMATH 124,TMATH 125", "TCSS 305,TCSS 342");
+    void drawsThePlanAsNumberedStepsColoredBySubject() {
+        String diagram = render("Core: \"BSCSS\"",
+                "TMATH 124,TMATH 125", "CSS Major,TCSS 305", "TCSS 305,TCSS 342", "5 Credits Reasoning,TMATH 125");
 
         assertEquals("""
                 ---
                 title: "Core: \\"BSCSS\\""
                 ---
                 flowchart TD
-                    CSS_Major["CSS Major"]
-                    TCSS_305["TCSS 305"]
-                    TMATH_124["TMATH 124"]
-                    TMATH_125["TMATH 125"]
-                    TCSS_342["TCSS 342"]
+                    CSS_Major["Step 1: CSS Major"]
+                    TMATH_124["Step 2: TMATH 124"]
+                    TCSS_305["Step 3: TCSS 305"]
+                    5_Credits_Reasoning["Step 4: 5 Credits Reasoning"]
+                    TMATH_125["Step 5: TMATH 125"]
+                    TCSS_342["Step 6: TCSS 342"]
 
                     CSS_Major --> TCSS_305
-                    TCSS_305 --> TCSS_342
                     TMATH_124 --> TMATH_125
+                    TCSS_305 --> TCSS_342
+                    5_Credits_Reasoning --> TMATH_125
 
                     classDef requirement fill:#fff,stroke:#333,stroke-width:2px,stroke-dasharray:5 5
-                    class CSS_Major requirement
-                    classDef subject_TCSS fill:#e1f5fe,stroke:#01579b,stroke-width:2px
-                    class TCSS_305,TCSS_342 subject_TCSS
-                    classDef subject_TMATH fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px
+                    class CSS_Major,5_Credits_Reasoning requirement
+                    classDef subject_TMATH fill:#e1f5fe,stroke:#01579b,stroke-width:2px
                     class TMATH_124,TMATH_125 subject_TMATH
+                    classDef subject_TCSS fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px
+                    class TCSS_305,TCSS_342 subject_TCSS
                 """, diagram);
     }
 
     @Test
-    void anythingThatIsNotACourseCodeIsARequirement() {
-        String diagram = render("t", "5 Credits Reasoning,General Education Requirements", "TMATH 124,TCSS 142");
-
-        assertTrue(diagram.contains("class 5_Credits_Reasoning,General_Education_Requirements requirement"));
-        assertTrue(diagram.contains("class TCSS_142 subject_TCSS"));
-    }
-
-    @Test
     void idsKeepOnlyLettersDigitsAndUnderscoresAndLabelsKeepTheName() {
-        assertTrue(render("t", "TCSS-101 (Intro),B.S. Degree").contains("TCSS_101__Intro_[\"TCSS-101 (Intro)\"]"));
+        assertTrue(render("t", "TCSS-101 (Intro),B.S. Degree").contains("TCSS_101__Intro_[\"Step 1: TCSS-101 (Intro)\"]"));
     }
 
     @Test
     void namesThatCleanUpToTheSameIdGetANumberedSuffix() {
         String diagram = render("t", "TCSS 101,TCSS-101");
 
-        assertTrue(diagram.contains("TCSS_101[\"TCSS 101\"]"));
-        assertTrue(diagram.contains("TCSS_101_2[\"TCSS-101\"]"));
+        assertTrue(diagram.contains("TCSS_101[\"Step 1: TCSS 101\"]"));
+        assertTrue(diagram.contains("TCSS_101_2[\"Step 2: TCSS-101\"]"));
         assertTrue(diagram.contains("TCSS_101 --> TCSS_101_2"));
     }
 
@@ -69,6 +64,6 @@ class MermaidDiagramTest {
 
     @Test
     void quotesInNamesAreEscapedInLabels() {
-        assertTrue(render("t", "Intro \"Fun\" Seminar,TCSS 142").contains("[\"Intro #quot;Fun#quot; Seminar\"]"));
+        assertTrue(render("t", "Intro \"Fun\" Seminar,TCSS 142").contains("[\"Step 1: Intro #quot;Fun#quot; Seminar\"]"));
     }
 }

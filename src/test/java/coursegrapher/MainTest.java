@@ -47,10 +47,13 @@ class MainTest {
         assertEquals(0, run("", csv.toString()));
 
         String printed = printed();
+        assertTrue(printed.contains("Efficient course order"), printed);
         assertTrue(printed.contains("1. TMATH 124  (unlocks 2)"), printed);
         assertTrue(printed.contains("2. TMATH 125  (unlocks 1)"), printed);
         assertTrue(printed.contains("3. TMATH 126"), printed);
-        assertTrue(Files.readString(dir.resolve("math.mmd")).contains("TMATH_124 --> TMATH_125"));
+        String diagram = Files.readString(dir.resolve("math.mmd"));
+        assertTrue(diagram.contains("TMATH_124[\"Step 1: TMATH 124\"]"), diagram);
+        assertTrue(diagram.contains("TMATH_124 --> TMATH_125"), diagram);
     }
 
     @Test

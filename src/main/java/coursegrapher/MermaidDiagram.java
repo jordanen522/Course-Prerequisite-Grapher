@@ -36,12 +36,14 @@ public final class MermaidDiagram {
     }
 
     /**
-     * Renders the graph as Mermaid source, with a title and one node per course.
+     * Renders the course plan as Mermaid source: a title, then one node per course labeled with its step in
+     * {@link CourseGraph#plan()}, then the prerequisite arrows.
      *
      * @param graph the graph to draw.
      * @return Mermaid flowchart source.
      */
     public static String render(CourseGraph graph) {
+        List<String> plan = graph.plan().stream().map(CourseGraph.Step::course).toList();
         Map<String, String> ids = nodeIds(graph.courses());
         Map<String, List<String>> idsByClass = new LinkedHashMap<>();
         List<String> lines = new ArrayList<>();
@@ -51,13 +53,14 @@ public final class MermaidDiagram {
         lines.add("---");
         lines.add("flowchart TD");
 
-        for (String course : graph.courses()) {
-            lines.add("    " + ids.get(course) + "[\"" + course.replace("\"", "#quot;") + "\"]");
+        for (int step = 1; step <= plan.size(); step++) {
+            String course = plan.get(step - 1);
+            lines.add("    " + ids.get(course) + "[\"Step " + step + ": " + course.replace("\"", "#quot;") + "\"]");
             idsByClass.computeIfAbsent(styleClass(course), name -> new ArrayList<>()).add(ids.get(course));
         }
 
         lines.add("");
-        for (String course : graph.courses()) {
+        for (String course : plan) {
             for (String next : graph.unlocks(course)) {
                 lines.add("    " + ids.get(course) + " --> " + ids.get(next));
             }
